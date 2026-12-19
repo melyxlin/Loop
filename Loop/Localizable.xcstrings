@@ -25039,6 +25039,10 @@
     "Let’s walk through some examples to show how presets might be used in these situations." : {
 
     },
+    "Level" : {
+      "comment" : "Label for a glucose alert threshold",
+      "extractionState" : "manual"
+    },
     "Light Intensity (Aerobic)" : {
 
     },
@@ -30107,6 +30111,9 @@
     },
     "Options" : {
       "comment" : "Presets screen section header for display options"
+    },
+    "Optional Algorithm Changes" : {
+      "comment" : "Subtitle for the Algorithm Experiments settings row"
     },
     "Other" : {
       "comment" : "The group name for plugins that do not declare a manufacturer or category"

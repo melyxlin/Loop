@@ -913,8 +913,11 @@ extension DeviceDataManager {
 extension DeviceDataManager: DeviceManagerDelegate {
 
     nonisolated func deviceManager(_ manager: DeviceManager, logEventForDeviceIdentifier deviceIdentifier: String?, type: DeviceLogEntryType, message: String, completion: ((Error?) -> Void)?) {
+        let loggedAt = Date()
         Task { @MainActor in
-            deviceLog.log(managerIdentifier: manager.pluginIdentifier, deviceIdentifier: deviceIdentifier, type: type, message: message, completion: completion)
+            let delay = Date().timeIntervalSince(loggedAt)
+            let line = delay >= 2 ? message + String(format: " [written %.1f s later]", delay) : message
+            deviceLog.log(managerIdentifier: manager.pluginIdentifier, deviceIdentifier: deviceIdentifier, type: type, message: line, at: loggedAt, completion: completion)
         }
     }
 
@@ -1512,7 +1515,7 @@ extension DeviceDataManager: TherapyProfileDelegate {
         try await activateTherapyProfile(named: name, expectedFingerprint: expectedFingerprint, trigger: trigger, request: nil)
     }
 
-    func activateTherapyProfile(named name: String, expectedFingerprint: String?, trigger: TherapyProfileSwitchTrigger, request: DoseMetadata.RemoteRequest?) async throws {
+    func activateTherapyProfile(named name: String, expectedFingerprint: String?, trigger: TherapyProfileSwitchTrigger, request: RemoteRequest?) async throws {
         let now = Date()
         try await loggingFailure("Activating therapy profile \(name) (\(trigger.rawValue))") {
             try await self.activateTherapyProfile(named: name, expectedFingerprint: expectedFingerprint, trigger: trigger, request: request, at: now)
@@ -1522,7 +1525,7 @@ extension DeviceDataManager: TherapyProfileDelegate {
 
     /// Validates, writes the basal schedule to the pump, then sets the four schedules, the active name and the trigger
     /// in one change. Scheduled starts up to `date`, the time of the switch, are settled in the same change.
-    private func activateTherapyProfile(named name: String, expectedFingerprint: String?, trigger: TherapyProfileSwitchTrigger, request: DoseMetadata.RemoteRequest? = nil, at date: Date) async throws {
+    private func activateTherapyProfile(named name: String, expectedFingerprint: String?, trigger: TherapyProfileSwitchTrigger, request: RemoteRequest? = nil, at date: Date) async throws {
         try beginTherapyProfileChange()
         defer { therapyProfileChangeInProgress = false }
 
