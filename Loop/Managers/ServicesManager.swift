@@ -30,6 +30,7 @@ class ServicesManager {
     weak var servicesManagerDelegate: ServicesManagerDelegate?
     weak var servicesManagerDosingDelegate: ServicesManagerDosingDelegate?
     weak var supportManager: SupportManager?
+    weak var therapyProfileDelegate: TherapyProfileDelegate?
     
     private var services = [Service]()
 
@@ -433,5 +434,134 @@ extension Service {
             "serviceIdentifier": pluginIdentifier,
             "state": rawState
         ]
+    }
+}
+
+// MARK: - Therapy profiles
+
+extension ServicesManager: TherapyProfileRemoteActionDelegate {
+    func switchRemoteTherapyProfile(name: String, expectedFingerprint: String, request: DoseMetadata.RemoteRequest?) async throws {
+        do {
+            try await availableTherapyProfileDelegate().activateTherapyProfile(named: name, expectedFingerprint: expectedFingerprint, trigger: .remote, request: request)
+            NotificationManager.sendRemoteTherapyProfileNotification(message: Self.remoteMessage(String(format: NSLocalizedString("Profile '%1$@' activated", comment: "Remote profile switch notification (1: profile name)"), name), request: request), category: .remoteProfile)
+        } catch {
+            NotificationManager.sendRemoteTherapyProfileNotification(message: Self.remoteMessage(String(format: NSLocalizedString("Profile '%1$@' not activated: %2$@", comment: "Remote profile switch failure notification (1: profile name, 2: reason)"), name, error.localizedDescription), request: request), category: .remoteProfileFailure)
+            throw error
+        }
+        await remoteDataServicesManager.performUpload(for: .settings)
+    }
+
+    func saveRemoteTherapyProfile(_ profile: TherapyProfile, originalName: String?, expectedFingerprint: String?, request: DoseMetadata.RemoteRequest?) async throws {
+        do {
+            if originalName != nil, expectedFingerprint == nil {
+                throw TherapyProfileError.fingerprintRequired
+            }
+            try await availableTherapyProfileDelegate().saveTherapyProfile(profile, originalName: originalName, expectedFingerprint: expectedFingerprint)
+            NotificationManager.sendRemoteTherapyProfileNotification(message: Self.remoteMessage(String(format: NSLocalizedString("Profile '%1$@' saved", comment: "Remote profile save notification (1: profile name)"), profile.name), request: request), category: .remoteProfile)
+        } catch {
+            NotificationManager.sendRemoteTherapyProfileNotification(message: Self.remoteMessage(String(format: NSLocalizedString("Profile '%1$@' not saved: %2$@", comment: "Remote profile save failure notification (1: profile name, 2: reason)"), profile.name, error.localizedDescription), request: request), category: .remoteProfileFailure)
+            throw error
+        }
+        await remoteDataServicesManager.performUpload(for: .settings)
+    }
+
+    func deleteRemoteTherapyProfile(name: String, expectedFingerprint: String, request: DoseMetadata.RemoteRequest?) async throws {
+        do {
+            let delegate = try availableTherapyProfileDelegate()
+            let removedSwitches = delegate.scheduledProfileSwitches.filter { $0.profileName == name }.count
+            try await delegate.deleteTherapyProfile(named: name, expectedFingerprint: expectedFingerprint)
+            var message = String(format: NSLocalizedString("Profile '%1$@' deleted", comment: "Remote profile delete notification (1: profile name)"), name)
+            if removedSwitches > 0 {
+                message += ", " + String(format: NSLocalizedString("%1$d scheduled switches removed", comment: "Remote profile delete notification: scheduled switches to the deleted profile were removed (1: number of scheduled switches)"), removedSwitches)
+            }
+            NotificationManager.sendRemoteTherapyProfileNotification(message: Self.remoteMessage(message, request: request), category: .remoteProfile)
+        } catch {
+            NotificationManager.sendRemoteTherapyProfileNotification(message: Self.remoteMessage(String(format: NSLocalizedString("Profile '%1$@' not deleted: %2$@", comment: "Remote profile delete failure notification (1: profile name, 2: reason)"), name, error.localizedDescription), request: request), category: .remoteProfileFailure)
+            throw error
+        }
+        await remoteDataServicesManager.performUpload(for: .settings)
+    }
+
+    func saveRemoteScheduledProfileSwitches(_ entries: [ScheduledProfileSwitch], expectedFingerprint: String, request: DoseMetadata.RemoteRequest?) async throws {
+        do {
+            try await availableTherapyProfileDelegate().saveScheduledProfileSwitches(entries, expectedFingerprint: expectedFingerprint)
+            let descriptions = ScheduledProfileSwitches.sortedAsWeek(entries).map { entry in
+                entry.paused
+                    ? String(format: NSLocalizedString("%1$@ (paused)", comment: "A paused scheduled switch in a notification (1: scheduled switch)"), entry.localizedDescription)
+                    : entry.localizedDescription
+            }
+            let message = descriptions.isEmpty
+                ? NSLocalizedString("All scheduled switches were removed remotely", comment: "Remote scheduled switches notification when the list was cleared")
+                : String(format: NSLocalizedString("Scheduled switches changed remotely: %1$@", comment: "Remote scheduled switches notification (1: the scheduled switches)"), descriptions.joined(separator: ", "))
+            NotificationManager.sendRemoteTherapyProfileNotification(message: Self.remoteMessage(message, request: request), category: .remoteProfile)
+        } catch {
+            NotificationManager.sendRemoteTherapyProfileNotification(message: Self.remoteMessage(String(format: NSLocalizedString("Scheduled switches not saved: %1$@", comment: "Remote scheduled switches failure notification (1: reason)"), error.localizedDescription), request: request), category: .remoteProfileFailure)
+            throw error
+        }
+        await remoteDataServicesManager.performUpload(for: .settings)
+    }
+
+    /// `message` with who sent the remote command, when the service says.
+    private static func remoteMessage(_ message: String, request: DoseMetadata.RemoteRequest?) -> String {
+        guard let requester = request?.requester, !requester.isEmpty else {
+            return message
+        }
+        return String(format: NSLocalizedString("%1$@ (from %2$@)", comment: "Remote profile notification with who sent the command (1: message, 2: sender)"), message, requester)
+    }
+
+    private func availableTherapyProfileDelegate() throws -> TherapyProfileDelegate {
+        guard let therapyProfileDelegate else {
+            throw TherapyProfileActionError.unavailable
+        }
+        return therapyProfileDelegate
+    }
+
+    enum TherapyProfileActionError: LocalizedError {
+
+        case unavailable
+
+        var errorDescription: String? {
+            switch self {
+            case .unavailable:
+                return NSLocalizedString("Profiles are not available", comment: "Therapy profile action error description: no profile handler.")
+            }
+        }
+    }
+}
+
+extension NotificationManager {
+    static func sendRemoteTherapyProfileNotification(message: String, category: LoopNotificationCategory) {
+        let notification = UNMutableNotificationContent()
+        notification.title = NSLocalizedString("Remote Profile Command", comment: "The notification title for a remote therapy profile command")
+        notification.body = message
+        notification.sound = .default
+
+        let request = UNNotificationRequest(
+            identifier: category.rawValue,
+            content: notification,
+            trigger: nil
+        )
+
+        UNUserNotificationCenter.current().add(request)
+    }
+
+    /// Tells the user that a scheduled start switched the profile, and when it was late, when.
+    static func sendScheduledProfileSwitchNotification(profileName: String, scheduledAt: Date, switchedAt: Date, timeZone: TimeZone) {
+        let notification = UNMutableNotificationContent()
+        notification.title = NSLocalizedString("Profile Switched", comment: "The notification title for a scheduled profile switch")
+        let formatter = DateFormatter()
+        formatter.dateStyle = .none
+        formatter.timeStyle = .short
+        formatter.timeZone = timeZone
+        if switchedAt.timeIntervalSince(scheduledAt) < .minutes(15) {
+            notification.body = String(format: NSLocalizedString("Loop switched to %1$@ as scheduled (%2$@).", comment: "Notification body of a scheduled profile switch (1: profile name, 2: scheduled time)"), profileName, formatter.string(from: scheduledAt))
+        } else {
+            notification.body = String(format: NSLocalizedString("Loop switched to %1$@, scheduled for %2$@, at %3$@.", comment: "Notification body of a late scheduled profile switch (1: profile name, 2: scheduled time, 3: time of the switch)"), profileName, formatter.string(from: scheduledAt), formatter.string(from: switchedAt))
+        }
+        notification.interruptionLevel = .active
+        notification.categoryIdentifier = LoopNotificationCategory.scheduledProfileSwitch.rawValue
+
+        let request = UNNotificationRequest(identifier: LoopNotificationCategory.scheduledProfileSwitch.rawValue, content: notification, trigger: nil)
+        UNUserNotificationCenter.current().add(request)
     }
 }

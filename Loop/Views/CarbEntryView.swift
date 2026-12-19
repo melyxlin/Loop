@@ -106,7 +106,14 @@ struct CarbEntryView: View, HorizontalSizeClassOverride {
         }
         .alert(item: $viewModel.alert, content: alert(for:))
         .sheet(isPresented: $showAddFavoriteFood, onDismiss: clearExpandedRow) {
-            FavoriteFoodAddEditView(carbsQuantity: $viewModel.carbsQuantity.wrappedValue, foodType: $viewModel.foodType.wrappedValue, absorptionTime: $viewModel.absorptionTime.wrappedValue, onSave: onFavoriteFoodSave(_:))
+            FavoriteFoodAddEditView(
+                carbsQuantity: $viewModel.carbsQuantity.wrappedValue,
+                foodType: $viewModel.foodType.wrappedValue,
+                absorptionTime: $viewModel.absorptionTime.wrappedValue,
+                protein: viewModel.bolusProState.macros.proteinGrams,
+                fat: viewModel.bolusProState.macros.fatGrams,
+                onSave: onFavoriteFoodSave(_:)
+            )
         }
         .sheet(isPresented: $showHowAbsorptionTimeWorks) {
             HowAbsorptionTimeWorksView()
@@ -147,6 +154,15 @@ struct CarbEntryView: View, HorizontalSizeClassOverride {
             
             AbsorptionTimePickerRow(absorptionTime: $viewModel.absorptionTime, isFocused: absorptionTimeFocused, validDurationRange: viewModel.absorptionRimesRange, showHowAbsorptionTimeWorks: $showHowAbsorptionTimeWorks)
                 .padding(.bottom, 2)
+
+            CardSectionDivider()
+
+            BolusPro_CarbEntrySection(
+                state: $viewModel.bolusProState,
+                primaryCarbsGrams: viewModel.carbsQuantity,
+                primaryAbsorptionTime: viewModel.absorptionTime
+            )
+
         }
         .padding(.vertical, 12)
         .padding(.horizontal)

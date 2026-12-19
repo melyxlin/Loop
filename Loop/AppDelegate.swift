@@ -22,6 +22,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         log.default("%{public}@ with launchOptions: %{public}@", #function, String(describing: launchOptions))
 
+        BolusPro_FeatureFlags.registerDefaults()
         setenv("CFNETWORK_DIAGNOSTICS", "3", 1)
 
         self.launchOptions = launchOptions

@@ -755,7 +755,17 @@
 		8DC1CE32F39301122B550325 /* LoopKitTypeAliases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35FAEFD820F50BFF211AC6D9 /* LoopKitTypeAliases.swift */; };
 		ABD9218EB98C9216FBB04382 /* LoopKitTypeAliases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35FAEFD820F50BFF211AC6D9 /* LoopKitTypeAliases.swift */; };
 		AF79DFAB0F55143D66022668 /* LoopKitTypeAliases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35FAEFD820F50BFF211AC6D9 /* LoopKitTypeAliases.swift */; };
-/* End PBXBuildFile section */
+		B01000000000000000000001 /* BolusPro_Models.swift in Sources */ = { isa = PBXBuildFile; fileRef = B02000000000000000000001; /* BolusPro_Models.swift in Sources */ };
+		B01000000000000000000002 /* BolusPro_MealStore.swift in Sources */ = { isa = PBXBuildFile; fileRef = B02000000000000000000002; /* BolusPro_MealStore.swift in Sources */ };
+		B01000000000000000000003 /* BolusPro_FPUCalculator.swift in Sources */ = { isa = PBXBuildFile; fileRef = B02000000000000000000003; /* BolusPro_FPUCalculator.swift in Sources */ };
+		B01000000000000000000004 /* BolusPro_FeatureFlags.swift in Sources */ = { isa = PBXBuildFile; fileRef = B02000000000000000000004; /* BolusPro_FeatureFlags.swift in Sources */ };
+
+				B0A000000000000000000001 /* BolusPro_CarbEntrySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0A100000000000000000001 /* BolusPro_CarbEntrySection.swift */; };
+		B0A000000000000000000002 /* BolusPro_ManualMacroFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0A100000000000000000002 /* BolusPro_ManualMacroFields.swift */; };
+		B0A000000000000000000003 /* BolusPro_InfoSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0A100000000000000000003 /* BolusPro_InfoSheet.swift */; };
+		B0A000000000000000000004 /* BolusPro_OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0A100000000000000000004 /* BolusPro_OnboardingView.swift */; };
+		B0A000000000000000000005 /* BolusPro_SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0A100000000000000000005 /* BolusPro_SettingsView.swift */; };
+		/* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
 		1481F9BD28DA26F4004C5AEB /* PBXContainerItemProxy */ = {
@@ -1633,7 +1643,17 @@
 		35FAEFD820F50BFF211AC6D9 /* LoopKitTypeAliases.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoopKitTypeAliases.swift; sourceTree = "<group>"; };
 		36421A4B9676EF68CDDC4ECD /* AlgorithmBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AlgorithmBridge.swift; sourceTree = "<group>"; };
 		6C372374D3D3D9C5F8E3AD93 /* TemporaryScheduleOverrideAlgorithmTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemporaryScheduleOverrideAlgorithmTests.swift; sourceTree = "<group>"; };
-/* End PBXFileReference section */
+		B02000000000000000000001 /* BolusPro_Models.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/BolusPro/BolusPro_Models.swift"; sourceTree = "<group>"; };
+		B02000000000000000000002 /* BolusPro_MealStore.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/BolusPro/BolusPro_MealStore.swift"; sourceTree = "<group>"; };
+		B02000000000000000000003 /* BolusPro_FPUCalculator.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/BolusPro/BolusPro_FPUCalculator.swift"; sourceTree = "<group>"; };
+		B02000000000000000000004 /* BolusPro_FeatureFlags.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Resources/BolusPro/BolusPro_FeatureFlags.swift"; sourceTree = "<group>"; };
+
+				B0A100000000000000000001 /* BolusPro_CarbEntrySection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BolusPro_CarbEntrySection.swift; sourceTree = "<group>"; };
+		B0A100000000000000000002 /* BolusPro_ManualMacroFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BolusPro_ManualMacroFields.swift; sourceTree = "<group>"; };
+		B0A100000000000000000003 /* BolusPro_InfoSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BolusPro_InfoSheet.swift; sourceTree = "<group>"; };
+		B0A100000000000000000004 /* BolusPro_OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BolusPro_OnboardingView.swift; sourceTree = "<group>"; };
+		B0A100000000000000000005 /* BolusPro_SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BolusPro_SettingsView.swift; sourceTree = "<group>"; };
+		/* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		14B1735928AED9EC006CCD7C /* Frameworks */ = {
@@ -1998,7 +2018,8 @@
 				43F5C2CE1B92A2A0003EB13D /* View Controllers */,
 				43F5C2CF1B92A2ED003EB13D /* Views */,
 				897A5A9724C22DCE00C4E71D /* View Models */,
-			);
+							B03000000000000000000001 /* BolusPro */,
+);
 			path = Loop;
 			sourceTree = "<group>";
 		};
@@ -2275,7 +2296,8 @@
 				84D1F1A62D09053A00CB271F /* StatusTableView.swift */,
 				B429CAB22E97C7F300FA988E /* LoopStatusModalView.swift */,
 				CE102E23D8C1C1291EF66387 /* PluginPickerView.swift */,
-			);
+							B0A200000000000000000001 /* BolusPro */,
+);
 			path = Views;
 			sourceTree = "<group>";
 		};
@@ -3060,7 +3082,32 @@
 			path = Fixtures;
 			sourceTree = "<group>";
 		};
-/* End PBXGroup section */
+
+		B03000000000000000000001 /* BolusPro */ = {
+			isa = PBXGroup;
+			children = (
+				B02000000000000000000001 /* BolusPro_Models.swift */,
+				B02000000000000000000002 /* BolusPro_MealStore.swift */,
+				B02000000000000000000003 /* BolusPro_FPUCalculator.swift */,
+				B02000000000000000000004 /* BolusPro_FeatureFlags.swift */,
+			);
+			name = BolusPro;
+			sourceTree = "<group>";
+		};
+
+				B0A200000000000000000001 /* BolusPro */ = {
+			isa = PBXGroup;
+			children = (
+				B0A100000000000000000001 /* BolusPro_CarbEntrySection.swift */,
+				B0A100000000000000000002 /* BolusPro_ManualMacroFields.swift */,
+				B0A100000000000000000003 /* BolusPro_InfoSheet.swift */,
+				B0A100000000000000000004 /* BolusPro_OnboardingView.swift */,
+				B0A100000000000000000005 /* BolusPro_SettingsView.swift */,
+			);
+			path = BolusPro;
+			sourceTree = "<group>";
+		};
+		/* End PBXGroup section */
 
 /* Begin PBXHeadersBuildPhase section */
 		43D9001D21EB209400AF44BF /* Headers */ = {
@@ -3979,6 +4026,16 @@
 				14C970862C5C358C00E8A01B /* FavoriteFoodInsightsChartsView.swift in Sources */,
 				5021CA8C264146C9DFF33E9D /* PluginPickerView.swift in Sources */,
 				17EA66859884C0208DED47CF /* LoopKitTypeAliases.swift in Sources */,
+
+								B0A000000000000000000001 /* BolusPro_CarbEntrySection.swift in Sources */,
+				B0A000000000000000000002 /* BolusPro_ManualMacroFields.swift in Sources */,
+				B0A000000000000000000003 /* BolusPro_InfoSheet.swift in Sources */,
+				B0A000000000000000000004 /* BolusPro_OnboardingView.swift in Sources */,
+				B0A000000000000000000005 /* BolusPro_SettingsView.swift in Sources */,
+B01000000000000000000001 /* BolusPro_Models.swift in Sources */,
+				B01000000000000000000002 /* BolusPro_MealStore.swift in Sources */,
+				B01000000000000000000003 /* BolusPro_FPUCalculator.swift in Sources */,
+				B01000000000000000000004 /* BolusPro_FeatureFlags.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

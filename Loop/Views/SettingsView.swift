@@ -87,8 +87,32 @@ struct SettingsView: View {
                     statisticsSection
                     if viewModel.pumpManagerSettingsViewModel.isSetUp() {
                         therapySection
+                    profilesSection
                     }
                     presetsSection
+
+                    Section {
+
+                        NavigationLink(destination: BolusPro_SettingsView()) {
+
+                            LargeButton(
+
+                                action: {},
+
+                                includeArrow: false,
+
+                                imageView: Image(systemName: "drop.halffull"),
+
+                                label: "BolusPro",
+
+                                descriptiveText: "Protein & fat-aware meal bolusing"
+
+                            )
+
+                        }
+
+                    }
+
                     deviceSettingsSection
                     healthAccessSection
                     if FeatureFlags.allowExperimentalFeatures {
@@ -471,6 +495,41 @@ extension SettingsView {
 
             if FeatureFlags.allowAlgorithmExperiments {
                 algorithmExperimentsSection
+            }
+        }
+    }
+
+    private var therapyProfilesView: some View {
+        TherapyProfilesView(
+            viewModel: TherapyProfilesViewModel(
+                profileDelegate: viewModel.therapySettingsViewModelDelegate as? TherapyProfileDelegate,
+                therapySettingsDelegate: viewModel.therapySettingsViewModelDelegate,
+                therapySettings: viewModel.therapySettings
+            )
+        )
+        .environment(\.dismissAction, self.dismiss)
+        .environment(\.appName, self.appName)
+    }
+
+    private var profilesSection: some View {
+        Section {
+            NavigationLink(destination: therapyProfilesView) {
+                LargeButton(
+                    action: {},
+                    includeArrow: false,
+                    imageView: AnyView(
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                            .font(.system(size: 30, weight: .bold))
+                    ),
+                    label: NSLocalizedString(
+                        "Profiles",
+                        comment: "Title text for button to Profiles"
+                    ),
+                    descriptiveText: NSLocalizedString(
+                        "Switch between profiles for different scenarios",
+                        comment: "Description for Profiles"
+                    )
+                )
             }
         }
     }

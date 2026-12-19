@@ -24,6 +24,8 @@ final class FavoriteFoodAddEditViewModel: ObservableObject {
     @Published var name = ""
     
     @Published var carbsQuantity: Double? = nil
+    @Published var protein: Double = 0
+    @Published var fat: Double = 0
     var preferredCarbUnit = LoopUnit.gram
     var maxCarbEntryQuantity = LoopConstants.maxCarbEntryQuantity
     var warningCarbEntryQuantity = LoopConstants.warningCarbEntryQuantity
@@ -47,6 +49,8 @@ final class FavoriteFoodAddEditViewModel: ObservableObject {
             self.originalFavoriteFood = food
             self.name = food.name
             self.carbsQuantity = food.carbsQuantity.doubleValue(for: preferredCarbUnit)
+            self.protein = food.protein ?? 0
+            self.fat = food.fat ?? 0
             self.foodType = food.foodType
             self.absorptionTime = food.absorptionTime
         }
@@ -55,10 +59,19 @@ final class FavoriteFoodAddEditViewModel: ObservableObject {
         }
     }
     
-    init(carbsQuantity: Double?, foodType: String, absorptionTime: TimeInterval, onSave: @escaping (NewFavoriteFood) -> ()) {
+    init(
+        carbsQuantity: Double?,
+        foodType: String,
+        absorptionTime: TimeInterval,
+        protein: Double = 0,
+        fat: Double = 0,
+        onSave: @escaping (NewFavoriteFood) -> ()
+    ) {
         self.onSave = onSave
         self.carbsQuantity = carbsQuantity
         self.absorptionTime = absorptionTime
+        self.protein = protein
+        self.fat = fat
         
         // foodType of Apple 🍎 --> name: Apple, foodType: 🍎
         var name = foodType
@@ -70,37 +83,65 @@ final class FavoriteFoodAddEditViewModel: ObservableObject {
     
     var originalFavoriteFood: StoredFavoriteFood?
     var updatedFavoriteFood: NewFavoriteFood? {
-        if let quantity = carbsQuantity, quantity != 0, name != "", foodType != "" {
-            if let o = originalFavoriteFood, o.name == name, o.carbsQuantity.doubleValue(for: preferredCarbUnit) == carbsQuantity && o.foodType == foodType && o.absorptionTime == absorptionTime {
-                return nil  // No changes were made
-            }
-            
-            return NewFavoriteFood(
-                name: name,
-                carbsQuantity: LoopQuantity(unit: preferredCarbUnit, doubleValue: quantity),
-                foodType: foodType,
-                absorptionTime: absorptionTime
-            )
-        }
-        else {
+        let quantity = carbsQuantity ?? 0
+
+        guard name != "",
+              foodType != "",
+              quantity > 0 || protein > 0 || fat > 0 else {
             return nil
         }
+
+        if let o = originalFavoriteFood,
+           o.name == name,
+           o.carbsQuantity.doubleValue(for: preferredCarbUnit) == quantity,
+           o.foodType == foodType,
+           o.absorptionTime == absorptionTime,
+           o.protein == protein,
+           o.fat == fat {
+            return nil
+        }
+
+        return NewFavoriteFood(
+            name: name,
+            carbsQuantity: LoopQuantity(
+                unit: preferredCarbUnit,
+                doubleValue: quantity
+            ),
+            foodType: foodType,
+            absorptionTime: absorptionTime,
+            protein: protein,
+            fat: fat
+        )
     }
     
     func save() {
-        guard let updatedFavoriteFood, absorptionTime <= maxAbsorptionTime else { return }
+        guard let updatedFavoriteFood,
+              absorptionTime <= maxAbsorptionTime else {
+            return
+        }
 
-        guard let carbsQuantity, carbsQuantity > 0 else { return }
-        let quantity = LoopQuantity(unit: preferredCarbUnit, doubleValue: carbsQuantity)
-        if quantity.compare(maxCarbEntryQuantity) == .orderedDescending {
+        let carbs = carbsQuantity ?? 0
+
+        guard carbs > 0 || protein > 0 || fat > 0 else {
+            return
+        }
+
+        let quantity = LoopQuantity(
+            unit: preferredCarbUnit,
+            doubleValue: carbs
+        )
+
+        if carbs > 0 &&
+            quantity.compare(maxCarbEntryQuantity) == .orderedDescending {
             self.alert = .maxQuantityExceded
             return
         }
-        else if quantity.compare(warningCarbEntryQuantity) == .orderedDescending {
+        else if carbs > 0 &&
+                    quantity.compare(warningCarbEntryQuantity) == .orderedDescending {
             self.alert = .warningQuantityValidation
             return
         }
-        
+
         onSave(updatedFavoriteFood)
     }
     

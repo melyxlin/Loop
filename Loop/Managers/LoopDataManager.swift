@@ -594,7 +594,71 @@ extension LoopDataManager {
 
     @discardableResult
     func deleteCarbEntry(_ oldEntry: StoredCarbEntry) async throws -> Bool {
-        try await carbStore.deleteCarbEntry(oldEntry)
+        let mealStore = BolusProMealStore.shared
+
+        // Deleting an FPU entry directly.
+        if mealStore.isFPUEntry(oldEntry) {
+            let deleted = try await carbStore.deleteCarbEntry(oldEntry)
+            if deleted {
+                mealStore.removeMeal(forFPUEntry: oldEntry)
+            }
+            return deleted
+        }
+
+        // Deleting a primary entry: locate its paired FPU entry.
+        if let secondaryIdentifier = mealStore.secondaryIdentifier(for: oldEntry) {
+            let secondaryEntry: StoredCarbEntry?
+
+            if secondaryIdentifier.hasPrefix("sync:") {
+                let syncIdentifier = String(
+                    secondaryIdentifier.dropFirst("sync:".count)
+                )
+                secondaryEntry = try await getCarbEntry(
+                    withSyncIdentifier: syncIdentifier
+                )
+            } else if secondaryIdentifier.hasPrefix("uuid:") {
+                let uuidString = String(
+                    secondaryIdentifier.dropFirst("uuid:".count)
+                )
+                guard let uuid = UUID(uuidString: uuidString) else {
+                    return false
+                }
+                secondaryEntry = try await getCarbEntry(withUUID: uuid)
+            } else {
+                return false
+            }
+
+            // Delete the secondary entry first.
+            if let secondaryEntry {
+                let secondaryDeleted = try await carbStore.deleteCarbEntry(
+                    secondaryEntry
+                )
+                guard secondaryDeleted else {
+                    return false
+                }
+            }
+        }
+
+        // Now delete the primary entry.
+        let primaryDeleted = try await carbStore.deleteCarbEntry(oldEntry)
+
+        if primaryDeleted {
+            mealStore.remove(for: oldEntry)
+        }
+
+        return primaryDeleted
+    }
+
+    /// Finds a stored carb entry by its stable sync identifier.
+    func getCarbEntry(withSyncIdentifier syncIdentifier: String) async throws -> StoredCarbEntry? {
+        let entries = try await carbStore.getCarbEntries(start: nil, end: nil)
+        return entries.first { $0.syncIdentifier == syncIdentifier }
+    }
+
+    /// Finds a stored carb entry by UUID.
+    func getCarbEntry(withUUID uuid: UUID) async throws -> StoredCarbEntry? {
+        let entries = try await carbStore.getCarbEntries(start: nil, end: nil)
+        return entries.first { $0.uuid == uuid }
     }
 
     /// Logs a new external bolus insulin dose in the DoseStore and HealthKit
