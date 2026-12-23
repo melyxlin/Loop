@@ -27,10 +27,6 @@ struct NegativeInsulinDamperSelectionView: View {
                Divider()
 
                Toggle(NSLocalizedString("Enable Negative Insulin Damper", comment: "Title for Negative Insulin Damper toggle"), isOn: $isNegativeInsulinDamperEnabled)
-                    .disabled(true)
-                Text("Preview only — dosing integration inactive")
-                    .font(.footnote)
-                    .foregroundColor(.secondary)
                    .padding(.top, 20)
            }
            .padding()

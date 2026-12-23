@@ -798,6 +798,9 @@ extension RemoteDataServicesManager {
     
     public func remoteNotificationWasReceived(_ notification: [String: AnyObject]) async throws {
         let service = try serviceForPushNotification(notification)
+        if let receiver = service as? TherapyProfileRemoteCommandReceiver, receiver.isTherapyProfileCommand(notification) {
+            return await receiver.therapyProfileCommandWasReceived(notification)
+        }
         return try await service.remoteNotificationWasReceived(notification)
     }
     

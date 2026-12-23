@@ -577,6 +577,10 @@ extension LoopDataManager: LoopCycleHost {
     var controllerStatus: StoredDosingDecision.ControllerStatus {
         UIDevice.current.controllerStatus
     }
+
+    var basalLockThreshold: LoopQuantity? {
+        Preferences.shared.isBasalLockEnabled ? Preferences.shared.basalLockThreshold : nil
+    }
 }
 
 extension LoopDataManager: PersistenceControllerDelegate {

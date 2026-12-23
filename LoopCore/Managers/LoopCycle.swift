@@ -135,6 +135,14 @@ public protocol LoopCycleHost: AnyObject {
 
     /// The device's battery, for the dosing decisions it stores.
     var controllerStatus: StoredDosingDecision.ControllerStatus { get }
+
+    /// Basal Lock: while glucose is above this threshold, the temp basal does not drop below the
+    /// scheduled rate. Nil when Basal Lock is off.
+    var basalLockThreshold: LoopKit.LoopQuantity? { get }
+}
+
+extension LoopCycleHost {
+    public var basalLockThreshold: LoopKit.LoopQuantity? { nil }
 }
 
 public final class LoopCycle {
@@ -319,6 +327,18 @@ public final class LoopCycle {
                 let scheduledBasalRate = input.basal.closestPrior(to: loopBaseTime)!.value
                 let activeOverride = host.overrideHistory.activeOverride(at: loopBaseTime)
 
+                // Basal Lock: while glucose is above the threshold, don't let the temp basal
+                // drop below the scheduled rate.
+                var shouldApplyBasalLock = false
+                if let basalLockThreshold = host.basalLockThreshold, let latestGlucose = input.glucoseHistory.last {
+                    shouldApplyBasalLock = latestGlucose.quantity > basalLockThreshold
+                        && basal.unitsPerHour < scheduledBasalRate
+                }
+                if shouldApplyBasalLock {
+                    // unrounded on purpose: must equal the neutralBasalRate passed below
+                    basal = type(of: basal).init(unitsPerHour: scheduledBasalRate, duration: Algorithm.tempBasalDuration)
+                }
+
                 let basalAdjustment = basal.loopKit.adjustForCurrentDelivery(
                     at: loopBaseTime,
                     neutralBasalRate: scheduledBasalRate,
@@ -329,6 +349,9 @@ public final class LoopCycle {
 
                 if let basalAdjustment {
                     recommendationToEnact.basalAdjustment = basalAdjustment.algorithm
+                    if shouldApplyBasalLock {
+                        recommendationToEnact.direction = .neutral // no longer a reduction
+                    }
                 }
 
                 output.recommendationResult = .success(.init(automatic: recommendationToEnact))

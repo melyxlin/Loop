@@ -55,6 +55,7 @@ struct SettingsView: View {
             
             case favoriteFoods
             case presets
+            case profiles
         }
     }
     
@@ -62,6 +63,7 @@ struct SettingsView: View {
     @State private var alert: Destination.Alert?
     @State private var sheet: Destination.Sheet?
     @State private var pluginSelection: (() -> Void)?
+    @State private var showingPreferences = false
     @State private var setupChange: SetupChange?
     
     var localizedAppNameAndVersion: String
@@ -87,7 +89,6 @@ struct SettingsView: View {
                     statisticsSection
                     if viewModel.pumpManagerSettingsViewModel.isSetUp() {
                         therapySection
-                    profilesSection
                     }
                     presetsSection
 
@@ -117,6 +118,9 @@ struct SettingsView: View {
                     healthAccessSection
                     if FeatureFlags.allowExperimentalFeatures {
                         favoriteFoodsSection
+                    }
+                    if FeatureFlags.allowExperimentalFeatures {
+                        preferencesSection
                     }
                     if (viewModel.pumpManagerSettingsViewModel.isTestingDevice || viewModel.cgmManagerSettingsViewModel.isTestingDevice) && viewModel.showDeleteTestData {
                         deleteDataSection
@@ -180,6 +184,10 @@ struct SettingsView: View {
                         }
                     case .favoriteFoods:
                         FavoriteFoodsView(insightsDelegate: viewModel.favoriteFoodInsightsDelegate)
+                    case .profiles:
+                        TherapyProfilesView(viewModel: TherapyProfilesViewModel(profileDelegate: viewModel.deviceManager,
+                                                                therapySettingsDelegate: viewModel.therapySettingsViewModelDelegate,
+                                                                therapySettings: viewModel.therapySettings))
                     }
                 }
                 .environmentObject(displayGlucosePreference)
@@ -505,47 +513,19 @@ extension SettingsView {
                 .accessibilityIdentifier("button_TherapySettings")
             }
 
+            LargeButton(action: { sheet = .profiles },
+                        includeArrow: true,
+                        imageView: Image(systemName: "person.2.crop.square.stack").font(.system(size: 28, weight: .semibold)).foregroundColor(.accentColor),
+                        label: NSLocalizedString("Profiles", comment: "Title text for button to Profiles"),
+                        descriptiveText: String(format: NSLocalizedString("Active: %1$@", comment: "Descriptive text for Profiles (1: active profile name)"), TherapyProfiles.activeName(viewModel.therapySettings().activeProfileName)))
+                .accessibilityIdentifier("button_Profiles")
+
             ForEach(pluginMenuItems.filter {$0.section == .configuration}) { item in
                 item.view
             }
 
             if FeatureFlags.allowAlgorithmExperiments {
                 algorithmExperimentsSection
-            }
-        }
-    }
-
-    private var therapyProfilesView: some View {
-        TherapyProfilesView(
-            viewModel: TherapyProfilesViewModel(
-                profileDelegate: viewModel.therapySettingsViewModelDelegate as? TherapyProfileDelegate,
-                therapySettingsDelegate: viewModel.therapySettingsViewModelDelegate,
-                therapySettings: viewModel.therapySettings
-            )
-        )
-        .environment(\.dismissAction, self.dismiss)
-        .environment(\.appName, self.appName)
-    }
-
-    private var profilesSection: some View {
-        Section {
-            NavigationLink(destination: therapyProfilesView) {
-                LargeButton(
-                    action: {},
-                    includeArrow: false,
-                    imageView: AnyView(
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                            .font(.system(size: 30, weight: .bold))
-                    ),
-                    label: NSLocalizedString(
-                        "Profiles",
-                        comment: "Title text for button to Profiles"
-                    ),
-                    descriptiveText: NSLocalizedString(
-                        "Switch between profiles for different scenarios",
-                        comment: "Description for Profiles"
-                    )
-                )
             }
         }
     }
@@ -621,6 +601,21 @@ extension SettingsView {
                         imageView: Image("Favorite Foods Icon").renderingMode(.template).foregroundColor(carbTintColor),
                         label: "Favorite Foods",
                         descriptiveText: "Simplify Carb Entry")
+        }
+    }
+
+    private var preferencesSection: some View {
+        Section {
+            LargeButton(action: { showingPreferences = true },
+                        includeArrow: true,
+                        imageView: Image(systemName: "gearshape.fill").font(.system(size: 30, weight: .bold)),
+                        label: NSLocalizedString("Preferences", comment: "Title text for button to Preferences"),
+                        descriptiveText: NSLocalizedString("Customize your Loop experience by adjusting additional settings", comment: "Descriptive text for Preferences"))
+        }
+        .sheet(isPresented: $showingPreferences) {
+            PreferencesView(viewModel: PreferencesViewModel(preferencesProvider: Preferences.shared))
+                .environmentObject(displayGlucosePreference)
+                .environment(\.dismissAction, { showingPreferences = false })
         }
     }
     
